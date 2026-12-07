@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EB-3 Tracker — Caio Gomes & Tairini</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --purple: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 60px; }
+  header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 20px;
+    position: sticky; top: 0; z-index: 30;
+  }
+  .container { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .brand p { font-size: 0.82rem; color: var(--muted); }
+  .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+  .badge-blue { background: rgba(59,130,246,0.18); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); }
+  .badge-green { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .badge-amber { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+  .badge-red { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .btn {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 8px; font-size: 0.84rem; font-weight: 600;
+    cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover { border-color: var(--primary); background: #2d3e57; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-success { background: var(--success); border-color: var(--success); color: #052e16; }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+  .alert-banner {
+    background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4);
+    border-radius: 10px; padding: 12px 16px; margin-top: 16px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 0.86rem;
+  }
+  .alert-banner strong { color: #fbbf24; }
+
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px; margin: 18px 0;
+  }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 15px;
+  }
+  .kpi-title { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 1.45rem; font-weight: 700; margin: 4px 0; }
+  .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+
+  .tabs {
+    display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--border);
+    margin-bottom: 18px; padding-bottom: 8px;
+  }
+  .tab-btn {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 8px 14px; border-radius: 8px; white-space: nowrap;
+  }
+  .tab-btn.active { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-bottom: 14px;
+  }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .card-title { font-size: 1.02rem; font-weight: 700; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+
+  .timeline-item {
+    border-left: 3px solid var(--border); padding-left: 16px; margin-left: 8px;
+    padding-bottom: 18px; position: relative;
+  }
+  .timeline-item.done { border-left-color: var(--success); }
+  .timeline-item.active-step { border-left-color: var(--primary); }
+  .timeline-dot {
+    width: 13px; height: 13px; border-radius: 50%; background: var(--border);
+    position: absolute; left: -8px; top: 4px;
+  }
+  .timeline-item.done .timeline-dot { background: var(--success); }
+  .timeline-item.active-step .timeline-dot { background: var(--primary); box-shadow: 0 0 0 4px rgba(59,130,246,0.25); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  input, select, textarea {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 0.86rem; width: 100%;
+  }
+  label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
+
+  .progress-wrap { background: var(--bg); border-radius: 999px; height: 9px; overflow: hidden; margin-top: 6px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--success)); transition: width 0.3s; }
+
+  .check-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .check-row:last-child { border-bottom: none; }
+  .check-left { display: flex; gap: 10px; align-items: flex-start; }
+  .check-left input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--success); cursor: pointer; }
+  .done-text { text-decoration: line-through; color: var(--muted); }
+
+  .info-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; font-size: 0.84rem;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container top-bar">
+    <div class="brand">
+      <h1>🇺🇸 EB-3 Tracker <span class="badge badge-blue">Ajuste de Status (I-485)</span></h1>
+      <p>Titular: <strong>Caio César Gomes Silva</strong> • Dependente: <strong>Tairini Priscila Lopes de Faria</strong> • Sponsor: <strong>Sweet Virginia Care, LLC (BrightStar Care)</strong></p>
+    </div>
+    <div class="actions">
+      <button onclick="exportBackup()">⬇️ Exportar Backup (.json)</button>
+      <button onclick="document.getElementById('importFile').click()">⬆️ Importar</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+      <button onclick="resetDefaultData()" title="Restaurar dados originais dos e-mails">🔄 Resetar Dados</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="alert-banner" id="lcBanner">
+    <div>
+      <strong>⚠️ Ação Imediata (Validade da LC):</strong> LC aprovada em <strong>02/12/2026</strong> (vence em <strong>02/06/2027</strong> — janela ideal até <strong>02/04/2027</strong>). Enviar 2 cópias físicas assinadas na Pág. 2 Seção B para Manassas, VA + pagar 2ª parcela I-140.
+    </div>
+    <span class="badge badge-amber" id="lcCountdown">Calculando prazo...</span>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi-card">
+      <div class="kpi-title">Priority Date (ETA-9089)</div>
+      <div class="kpi-val">27/03/2026</div>
+      <div class="kpi-sub" id="pdDays">Caso: G-200-26086-734717</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Etapa Atual</div>
+      <div class="kpi-val" style="color:#60a5fa">Form I-140</div>
+      <div class="kpi-sub">LC Aprovada • Preparando Protocolo</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Total Pago / Orçado</div>
+      <div class="kpi-val" style="color:#34d399" id="kpiPaid">$0</div>
+      <div class="kpi-sub" id="kpiBudget">de $0 estimados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Saldo a Pagar</div>
+      <div class="kpi-val" style="color:#fbbf24" id="kpiRemaining">$0</div>
+      <div class="kpi-sub" id="kpiNextDue">Próximo vencimento...</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Checklist Concluído</div>
+      <div class="kpi-val" id="kpiDocs">0%</div>
+      <div class="progress-wrap"><div class="progress-bar" id="kpiDocsBar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('timeline', this)">📍 Linha do Tempo & Prazos</button>
+    <button class="tab-btn" onclick="switchTab('finance', this)">💵 Parcelas & Simulador</button>
+    <button class="tab-btn" onclick="switchTab('checklist', this)">📋 Checklist & Ações</button>
+    <button class="tab-btn" onclick="switchTab('family', this)">👥 Caio & Tairini (USCIS)</button>
+    <button class="tab-btn" onclick="switchTab('contacts', this)">🏦 Contatos & Dados Bancários</button>
+  </div>
+
+  <!-- TAB 1: TIMELINE -->
+  <div id="tab-timeline" class="panel active">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Progresso das Etapas EB-3 (Personal Care Aide — SOC 31-1122)</div>
+          <p style="font-size:0.83rem;color:var(--muted)">Atualize status, datas e Receipt Numbers conforme o avanço com a Zion Solutions e USCIS.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="margin:0;">Modalidade I-140:</label>
+          <select id="i140Mode" style="width:auto;" onchange="togglePremiumMode(this.value)">
+            <option value="regular">Regular ($1.315 • 4–8 meses)</option>
+            <option value="premium">Premium ($4.280 • 15 dias)</option>
+          </select>
+        </div>
+      </div>
+      <div id="timelineContainer" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: FINANCE -->
+  <div id="tab-finance" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">🧮 Simulador de Reserva Mensal</div>
+        <div class="form-row">
+          <div>
+            <label>Reserva Atual em Caixa (US$)</label>
+            <input type="number" id="simCurrentCash" value="4500" oninput="runSimulator()" />
+          </div>
+          <div>
+            <label>Aporte Mensal Previsto (US$)</label>
+            <input type="number" id="simMonthlySave" value="1200" oninput="runSimulator()" />
+          </div>
+        </div>
+        <div id="simResult" class="info-box" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">➕ Adicionar Lançamento Financeiro</div>
+        <div class="form-row">
+          <div>
+            <label>Descrição</label>
+            <input type="text" id="newPayTitle" placeholder="Ex: Exame Médico I-693" />
+          </div>
+          <div>
+            <label>Etapa</label>
+            <select id="newPayStage">
+              <option value="PERM / Mensal">PERM / Mensal</option>
+              <option value="I-140">I-140</option>
+              <option value="I-485 / AOS">I-485 / AOS</option>
+              <option value="Mudança / CNA">Mudança / CNA</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Valor (US$)</label>
+            <input type="number" id="newPayAmount" placeholder="500" />
+          </div>
+          <div>
+            <label>Vencimento</label>
+            <input type="date" id="newPayDate" />
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn-primary" style="width:100%;justify-content:center;" onclick="addPayment()">Adicionar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Cronograma Financeiro Completo</div>
+        <span style="font-size:0.8rem;color:var(--muted)">Clique no status para alternar Pago / Pendente</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Etapa</th>
+              <th>Vencimento</th>
+              <th>Valor (US$)</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="financeTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CHECKLIST -->
+  <div id="tab-checklist" class="panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Checklist de Documentos & Exigências</div>
+        <select id="docFilter" style="width:auto;" onchange="renderChecklist()">
+          <option value="ALL">Todos os itens</option>
+          <option value="PENDING">Apenas Pendentes</option>
+          <option value="DONE">Concluídos</option>
+        </select>
+      </div>
+      <div class="form-row" style="margin-bottom:14px;">
+        <input type="text" id="newDocText" placeholder="Adicionar nova tarefa ou documento..." />
+        <select id="newDocStage" style="max-width:200px;">
+          <option value="I-140 (Urgente)">I-140 (Urgente)</option>
+          <option value="I-485 (AOS)">I-485 (AOS)</option>
+          <option value="BrightStar VA">BrightStar VA</option>
+        </select>
+        <button class="btn-primary" style="max-width:140px;justify-content:center;" onclick="addChecklistItem()">+ Incluir</button>
+      </div>
+      <div id="checklistContainer"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: FAMILY -->
+  <div id="tab-family" class="panel">
+    <div class="grid-2" id="familyContainer"></div>
+  </div>
+
+  <!-- TAB 5: CONTACTS & BANK -->
+  <div id="tab-contacts" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">🏦 Dados Bancários — Zion Solutions Group LLC</div>
+        <div class="info-box">
+          <p><strong>Beneficiary:</strong> Zion Solutions Group LLC</p>
+          <p><strong>Bank:</strong> PNC Bank</p>
+          <p><strong>Account #:</strong> <span class="mono">5534464275</span> <button class="btn-sm" onclick="copyText('5534464275')">Copiar</button></p>
+          <p><strong>Routing #:</strong> <span class="mono">054000030</span> <button class="btn-sm" onclick="copyText('054000030')">Copiar</button></p>
+          <p><strong>Bank Address:</strong> 1900 Reston Metro Plaza, Suite 600, Reston, VA 20190</p>
+          <p style="margin-top:8px;"><strong>Zelle (parcelas mensais dia 5):</strong> <span class="mono">(571) 368-7093</span> <button class="btn-sm" onclick="copyText('5713687093')">Copiar</button></p>
+          <p style="color:var(--muted);font-size:0.78rem;margin-top:6px;">* Sempre informar o nome completo do aplicante na descrição e enviar o comprovante por e-mail.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">📬 Envio Físico da LC & Contatos Oficiais</div>
+        <div class="info-box" style="margin-bottom:10px;">
+          <p><strong>Envio das 2 cópias assinadas da LC (USPS / FedEx / DHL):</strong></p>
+          <p class="mono" style="margin-top:4px;">Amelia Peixoto (Brightstar Care)<br>7000 Infantry Ridge Rd, Suite 200<br>Manassas, VA 20109</p>
+          <button class="btn-sm" style="margin-top:6px;" onclick="copyText('Amelia Peixoto (Brightstar Care), 7000 Infantry Ridge Rd, Suite 200, Manassas, VA 20109')">Copiar Endereço</button>
+        </div>
+        <div class="info-box">
+          <p><strong>Assessoria (Zion Solutions):</strong> Amelia Peixoto • business@zionsolutions.group • WhatsApp +1 (202) 643-0590</p>
+          <p style="margin-top:6px;"><strong>Sponsor (Sweet Virginia Care, LLC / BrightStar Care):</strong> Cynthia Holder-Bombo • Leesburg.PERMprogram@brightstarcare.com • Tel (703) 496-4616</p>
+          <p style="margin-top:6px;"><strong>Cidades recomendadas na Virgínia:</strong> Ashburn, Sterling e Leesburg (exige licença CNA local + CNH).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'eb3_tracker_caio_v2';
+
+const DEFAULT_STATE = {
+  i140Mode: 'regular',
+  simCash: 4500,
+  simMonthly: 1200,
+  steps: [
+    { id: 1, title: '1. Entrevista & Aprovação Sponsor (BrightStar Care)', status: 'done', date: '2026-03-20', receipt: 'Sweet Virginia Care, LLC', notes: 'Entrevista com Cynthia Holder. Compromisso de tirar licença CNA ao mudar para VA e ter CNH.' },
+    { id: 2, title: '2. Protocolo PERM / Labor Certification (ETA-9089)', status: 'done', date: '2026-03-27', receipt: 'G-200-26086-734717', notes: 'Priority Date oficial: 27/03/2026. Cargo: Personal Care Aides (31-1122).' },
+    { id: 3, title: '3. Aprovação da Labor Certification (DOL)', status: 'done', date: '2026-12-02', receipt: 'G-200-26086-734717', notes: 'LC aprovada em 02/12/2026! Válida por 6 meses (até 02/06/2027).' },
+    { id: 4, title: '4. Petição de Imigrante (Form I-140)', status: 'active', date: '2026-12-07', receipt: 'Aguardando protocolo (40-60d)', notes: 'Enviar 2 cópias físicas da LC assinadas na Pág. 2 Seção B + novo contrato + Personal Info Sheet + $4.500 + taxa USCIS.' },
+    { id: 5, title: '5. Ajuste de Status (Form I-485) + EAD (I-765) + AP (I-131)', status: 'pending', date: '', receipt: '', notes: 'Protocolo para Caio e Tairini assim que a Priority Date (27/03/2026) estiver atual no Visa Bulletin.' },
+    { id: 6, title: '6. Biometria & Exames Médicos (I-693)', status: 'pending', date: '', receipt: '', notes: 'Coleta biométrica no USCIS e envio do envelope lacrado do Civil Surgeon.' },
+    { id: 7, title: '7. Aprovação Green Card & Início na BrightStar Care (VA)', status: 'pending', date: '', receipt: '', notes: 'Mudança para região de Leesburg/Ashburn/Sterling, obtenção da licença CNA e início das horas garantidas.' }
+  ],
+  payments: [
+    { id: 101, title: 'Entrada Contrato Zion (Sinal + 2ª parte)', stage: 'PERM / Mensal', date: '2026-03-20', amount: 3500, paid: true },
+    { id: 102, title: 'Parcela Mensal 01/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-04-05', amount: 550, paid: true },
+    { id: 103, title: 'Parcela Mensal 02/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-05-05', amount: 550, paid: true },
+    { id: 104, title: 'Parcela Mensal 03/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-06-05', amount: 550, paid: true },
+    { id: 105, title: 'Parcela Mensal 04/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-07-05', amount: 550, paid: true },
+    { id: 106, title: 'Parcela Mensal 05/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-08-05', amount: 550, paid: true },
+    { id: 107, title: 'Parcela Mensal 06/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-09-05', amount: 550, paid: true },
+    { id: 108, title: 'Parcela Mensal 07/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-10-05', amount: 550, paid: true },
+    { id: 109, title: 'Parcela Mensal 08/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-11-05', amount: 550, paid: true },
+    { id: 110, title: 'Parcela Mensal 09/10 (Zelle)', stage: 'PERM / Mensal', date: '2026-12-05', amount: 550, paid: true },
+    { id: 111, title: 'Parcela Mensal 10/10 (Zelle)', stage: 'PERM / Mensal', date: '2027-01-05', amount: 550, paid: false },
+    { id: 112, title: '2ª Parcela Contratual Zion — Titular (I-140)', stage: 'I-140', date: '2026-12-20', amount: 4500, paid: false },
+    { id: 113, title: 'Taxa USCIS Form I-140 (Regular Processing)', stage: 'I-140', date: '2026-12-20', amount: 1315, paid: false },
+    { id: 114, title: 'Taxa Dependente Zion — Tairini (pode pagar agora ou no I-485)', stage: 'I-140', date: '2027-02-01', amount: 500, paid: false },
+    { id: 115, title: 'Taxas USCIS I-485 + EAD + AP (Caio & Tairini — estimativa)', stage: 'I-485 / AOS', date: '2027-08-01', amount: 3400, paid: false },
+    { id: 116, title: 'Exames Médicos I-693 (Caio & Tairini)', stage: 'I-485 / AOS', date: '2027-08-01', amount: 900, paid: false },
+    { id: 117, title: 'Licença CNA na Virgínia + Reserva Mudança', stage: 'Mudança / CNA', date: '2027-10-01', amount: 1500, paid: false }
+  ],
+  checklist: [
+    { id: 201, text: 'Conferir nome e dados na PERM ETA 9089 Approval Appendix (G-200-26086-734717)', stage: 'I-140 (Urgente)', done: false },
+    { id: 202, text: 'Imprimir 2 cópias completas da LC em folha branca, frente única, SEM grampear', stage: 'I-140 (Urgente)', done: false },
+    { id: 203, text: 'Assinar SOMENTE a Página 2, Seção B (igual ao passaporte) + data manuscrita MM/DD/AAAA', stage: 'I-140 (Urgente)', done: false },
+    { id: 204, text: 'Enviar as 2 cópias físicas pelos correios (USPS/FedEx/DHL) para Manassas, VA 20109', stage: 'I-140 (Urgente)', done: false },
+    { id: 205, text: 'Assinar o novo contrato administrativo da Zion Solutions (troca de advogado do sponsor)', stage: 'I-140 (Urgente)', done: false },
+    { id: 206, text: 'Preencher e devolver por e-mail o Personal Information Sheet (I-140).docx com endereço de Milford, MA', stage: 'I-140 (Urgente)', done: false },
+    { id: 207, text: 'Transferir $4.500 (2ª parcela) + $1.315 (I-140 Regular) para PNC Bank e enviar comprovante', stage: 'I-140 (Urgente)', done: false },
+    { id: 208, text: 'Passaporte válido + visto EUA + I-94 + todos os I-20 / aprovação de troca de status (Caio)', stage: 'I-485 (AOS)', done: true },
+    { id: 209, text: 'Certidão de nascimento (2ª via) + tradução juramentada (Caio e Tairini)', stage: 'I-485 (AOS)', done: false },
+    { id: 210, text: 'Certidão de casamento (11/10/2021) + tradução juramentada', stage: 'I-485 (AOS)', done: false },
+    { id: 211, text: 'Passaporte + visto + I-94 + I-20 da dependente (Tairini)', stage: 'I-485 (AOS)', done: false },
+    { id: 212, text: 'Preparar licença CNA para Virgínia e manter carteira de motorista ativa', stage: 'BrightStar VA', done: false }
+  ],
+  family: [
+    {
+      name: 'Caio César Gomes Silva',
+      role: 'Aplicante Principal',
+      dob: '21/08/1988',
+      forms: { i140: 'Preparando', i485: 'Aguardando VB', i765: 'Aguardando VB', i131: 'Aguardando VB', i693: 'Pendente' }
+    },
+    {
+      name: 'Tairini Priscila Lopes de Faria',
+      role: 'Cônjuge / Dependente (Casamento: 11/10/2021)',
+      dob: '—',
+      forms: { i140: 'N/A (Titular)', i485: 'Aguardando VB', i765: 'Aguardando VB', i131: 'Aguardando VB', i693: 'Pendente' }
+    }
+  ]
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_STATE));
+  } catch (e) {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+}
+
+function resetDefaultData() {
+  if (confirm('Deseja restaurar todos os dados originais extraídos dos seus e-mails?')) {
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    saveState();
+  }
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+function togglePremiumMode(mode) {
+  state.i140Mode = mode;
+  const i140Tax = state.payments.find(p => p.id === 113);
+  if (i140Tax) {
+    if (mode === 'premium') {
+      i140Tax.title = 'Taxa USCIS Form I-140 (Premium Processing — 15 dias)';
+      i140Tax.amount = 4280;
+    } else {
+      i140Tax.title = 'Taxa USCIS Form I-140 (Regular Processing)';
+      i140Tax.amount = 1315;
+    }
+  }
+  saveState();
+}
+
+function updateKPIs() {
+  const now = new Date();
+  const pd = new Date('2026-03-27T12:00:00');
+  const diffPd = Math.floor((now - pd) / (1000 * 60 * 60 * 24));
+  document.getElementById('pdDays').textContent = `${diffPd >= 0 ? diffPd + ' dias na fila' : 'Em breve'} • Caso G-200-26086-734717`;
+
+  const lcIdealEnd = new Date('2027-04-02T12:00:00');
+  const lcHardEnd = new Date('2027-06-02T12:00:00');
+  const daysIdeal = Math.ceil((lcIdealEnd - now) / (1000 * 60 * 60 * 24));
+  const daysHard = Math.ceil((lcHardEnd - now) / (1000 * 60 * 60 * 24));
+  document.getElementById('lcCountdown').textContent = `${daysIdeal}d janela ideal • ${daysHard}d vencimento final`;
+
+  const total = state.payments.reduce((acc, p) => acc + Number(p.amount), 0);
+  const paid = state.payments.filter(p => p.paid).reduce((acc, p) => acc + Number(p.amount), 0);
+  const rem = total - paid;
+
+  document.getElementById('kpiPaid').textContent = '$' + paid.toLocaleString('en-US');
+  document.getElementById('kpiBudget').textContent = 'de $' + total.toLocaleString('en-US') + ' totais';
+  document.getElementById('kpiRemaining').textContent = '$' + rem.toLocaleString('en-US');
+
+  const nextUnpaid = state.payments
+    .filter(p => !p.paid)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  document.getElementById('kpiNextDue').textContent = nextUnpaid
+    ? `Próximo: $${nextUnpaid.amount.toLocaleString('en-US')} em ${formatDateBR(nextUnpaid.date)}`
+    : 'Tudo quitado!';
+
+  const doneCount = state.checklist.filter(c => c.done).length;
+  const pct = state.checklist.length ? Math.round((doneCount / state.checklist.length) * 100) : 0;
+  document.getElementById('kpiDocs').textContent = `${pct}% (${doneCount}/${state.checklist.length})`;
+  document.getElementById('kpiDocsBar').style.width = pct + '%';
+}
+
+function renderTimeline() {
+  const container = document.getElementById('timelineContainer');
+  document.getElementById('i140Mode').value = state.i140Mode;
+  container.innerHTML = state.steps.map((s, idx) => {
+    const cls = s.status === 'done' ? 'done' : (s.status === 'active' ? 'active-step' : '');
+    const badgeCls = s.status === 'done' ? 'badge-green' : (s.status === 'active' ? 'badge-blue' : 'badge-amber');
+    const badgeTxt = s.status === 'done' ? 'Concluído' : (s.status === 'active' ? 'Em Andamento' : 'Pendente');
+    return `
+      <div class="timeline-item ${cls}">
+        <div class="timeline-dot"></div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
+          <strong>${s.title}</strong>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="badge ${badgeCls}">${badgeTxt}</span>
+            <select style="width:auto;padding:4px 8px;font-size:0.78rem;" onchange="updateStepStatus(${idx}, this.value)">
+              <option value="done" ${s.status==='done'?'selected':''}>Concluído</option>
+              <option value="active" ${s.status==='active'?'selected':''}>Em Andamento</option>
+              <option value="pending" ${s.status==='pending'?'selected':''}>Pendente</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:0.82rem;color:var(--muted);margin:4px 0;">
+          Data: <input type="date" value="${s.date}" style="width:auto;padding:3px 7px;font-size:0.78rem;" onchange="updateStepField(${idx}, 'date', this.value)" />
+          • Protocolo / Ref: <input type="text" value="${s.receipt}" placeholder="Receipt Number" style="width:210px;padding:3px 7px;font-size:0.78rem;" onchange="updateStepField(${idx}, 'receipt', this.value)" />
+        </div>
+        <p style="font-size:0.84rem;color:#cbd5e1;margin-top:4px;">${s.notes}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateStepStatus(idx, val) {
+  state.steps[idx].status = val;
+  saveState();
+}
+
+function updateStepField(idx, field, val) {
+  state.steps[idx][field] = val;
+  saveState();
+}
+
+function renderFinance() {
+  const tbody = document.getElementById('financeTable');
+  const sorted = [...state.payments].sort((a, b) => a.date.localeCompare(b.date));
+  tbody.innerHTML = sorted.map(p => `
+    <tr>
+      <td>${p.title}</td>
+      <td><span class="badge badge-blue">${p.stage}</span></td>
+      <td>${formatDateBR(p.date)}</td>
+      <td><strong>$${Number(p.amount).toLocaleString('en-US')}</strong></td>
+      <td>
+        <button class="btn-sm ${p.paid ? 'btn-success' : ''}" onclick="togglePaid(${p.id})">
+          ${p.paid ? '✓ Pago' : '⏳ Pendente'}
+        </button>
+      </td>
+      <td><button class="btn-sm" onclick="deletePayment(${p.id})">🗑️</button></td>
+    </tr>
+  `).join('');
+  runSimulator();
+}
+
+function togglePaid(id) {
+  const item = state.payments.find(p => p.id === id);
+  if (item) item.paid = !item.paid;
+  saveState();
+}
+
+function deletePayment(id) {
+  state.payments = state.payments.filter(p => p.id !== id);
+  saveState();
+}
+
+function addPayment() {
+  const title = document.getElementById('newPayTitle').value.trim();
+  const stage = document.getElementById('newPayStage').value;
+  const amount = parseFloat(document.getElementById('newPayAmount').value);
+  const date = document.getElementById('newPayDate').value || '2027-01-15';
+  if (!title || isNaN(amount)) return alert('Preencha descrição e valor.');
+  state.payments.push({ id: Date.now(), title, stage, date, amount, paid: false });
+  document.getElementById('newPayTitle').value = '';
+  document.getElementById('newPayAmount').value = '';
+  saveState();
+}
+
+function runSimulator() {
+  const cash = parseFloat(document.getElementById('simCurrentCash').value) || 0;
+  const monthly = parseFloat(document.getElementById('simMonthlySave').value) || 0;
+  state.simCash = cash;
+  state.simMonthly = monthly;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+  const immediateI140 = state.payments
+    .filter(p => !p.paid && p.date <= '2027-01-10')
+    .reduce((a, b) => a + Number(b.amount), 0);
+  const totalUnpaid = state.payments.filter(p => !p.paid).reduce((a, b) => a + Number(b.amount), 0);
+  const gapImmediate = immediateI140 - cash;
+  const monthsNeeded = monthly > 0 ? Math.max(0, Math.ceil((totalUnpaid - cash) / monthly)) : '∞';
+
+  document.getElementById('simResult').innerHTML = `
+    <p><strong>Compromissos imediatos (até Jan/2027):</strong> $${immediateI140.toLocaleString('en-US')}</p>
+    <p style="margin-top:4px;">${gapImmediate <= 0
+      ? `<span style="color:#34d399;">✓ Seu caixa atual cobre o protocolo do I-140 e a última parcela mensal com sobra de $${Math.abs(gapImmediate).toLocaleString('en-US')}.</span>`
+      : `<span style="color:#fbbf24;">⚠️ Faltam $${gapImmediate.toLocaleString('en-US')} para cobrir todas as despesas imediatas do I-140 + parcela 10/10.</span>`
+    }</p>
+    <p style="margin-top:6px;color:var(--muted);">Com aportes de <strong>$${monthly.toLocaleString('en-US')}/mês</strong>, você acumula o saldo restante inteiro do processo ($${totalUnpaid.toLocaleString('en-US')}) em aproximadamente <strong>${monthsNeeded} meses</strong>.</p>
+  `;
+}
+
+function renderChecklist() {
+  const filter = document.getElementById('docFilter').value;
+  const container = document.getElementById('checklistContainer');
+  const items = state.checklist.filter(item => {
+    if (filter === 'PENDING') return !item.done;
+    if (filter === 'DONE') return item.done;
+    return true;
+  });
+
+  container.innerHTML = items.map(item => `
+    <div class="check-row">
+      <div class="check-left">
+        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleCheck(${item.id})" />
+        <div>
+          <div class="${item.done ? 'done-text' : ''}">${item.text}</div>
+          <span class="badge badge-blue" style="margin-top:4px;display:inline-block;">${item.stage}</span>
+        </div>
+      </div>
+      <button class="btn-sm" onclick="deleteCheck(${item.id})">🗑️</button>
+    </div>
+  `).join('');
+}
+
+function toggleCheck(id) {
+  const item = state.checklist.find(c => c.id === id);
+  if (item) item.done = !item.done;
+  saveState();
+}
+
+function deleteCheck(id) {
+  state.checklist = state.checklist.filter(c => c.id !== id);
+  saveState();
+}
+
+function addChecklistItem() {
+  const text = document.getElementById('newDocText').value.trim();
+  const stage = document.getElementById('newDocStage').value;
+  if (!text) return;
+  state.checklist.unshift({ id: Date.now(), text, stage, done: false });
+  document.getElementById('newDocText').value = '';
+  saveState();
+}
+
+function renderFamily() {
+  const container = document.getElementById('familyContainer');
+  const statuses = ['N/A (Titular)', 'Preparando', 'Protocolado', 'Aguardando VB', 'Biometria Agendada', 'Aprovado'];
+  container.innerHTML = state.family.map((person, pIdx) => `
+    <div class="card">
+      <div class="card-title">${person.name}</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">${person.role}</p>
+      ${Object.entries(person.forms).map(([formKey, val]) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <strong style="text-transform:uppercase;font-size:0.84rem;">Form ${formKey}</strong>
+          <select style="width:190px;" onchange="updateFamilyForm(${pIdx}, '${formKey}', this.value)">
+            ${statuses.map(st => `<option value="${st}" ${val===st?'selected':''}>${st}</option>`).join('')}
+          </select>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function updateFamilyForm(pIdx, formKey, val) {
+  state.family[pIdx].forms[formKey] = val;
+  saveState();
+}
+
+function formatDateBR(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function copyText(txt) {
+  navigator.clipboard.writeText(txt);
+  alert('Copiado: ' + txt);
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `eb3-tracker-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      state = JSON.parse(e.target.result);
+      saveState();
+      alert('Backup restaurado com sucesso!');
+    } catch (err) {
+      alert('Arquivo JSON inválido.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderAll() {
+  document.getElementById('simCurrentCash').value = state.simCash;
+  document.getElementById('simMonthlySave').value = state.simMonthly;
+  updateKPIs();
+  renderTimeline();
+  renderFinance();
+  renderChecklist();
+  renderFamily();
+}
+
+renderAll();
+</script>
+</body>
+</html>
